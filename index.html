@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VectorCalc — Interactive Vector Calculus Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Fraunces:ital,wght@0,300;0,600;0,800;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: rgba(255,255,255,0.08);
+  --text: #e8edf5;
+  --muted: #8896aa;
+  --accent: #00d4ff;
+  --accent2: #ff6b6b;
+  --accent3: #ffd166;
+  --accent4: #06d6a0;
+  --accent5: #a855f7;
+  --mono: 'JetBrains Mono', monospace;
+  --serif: 'Fraunces', serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* NAV */
+nav {
+  background: rgba(10,14,26,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: var(--serif); font-size: 1.3rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+.logo span { color: var(--text); }
+.nav-tabs { display: flex; gap: 4px; }
+.nav-tab {
+  padding: 0.4rem 0.9rem; border-radius: 6px;
+  background: none; border: none; color: var(--muted);
+  font-family: var(--mono); font-size: 0.72rem;
+  cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.nav-tab:hover { color: var(--text); background: var(--surface2); }
+.nav-tab.active { background: var(--accent); color: #000; font-weight: 600; }
+
+/* LAYOUT */
+.app { display: flex; min-height: calc(100vh - 60px); }
+aside {
+  width: 220px; background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 0; flex-shrink: 0;
+}
+.sidebar-group { margin-bottom: 1.5rem; }
+.sidebar-label {
+  font-size: 0.6rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); padding: 0 1rem 0.5rem;
+}
+.sidebar-btn {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 0.55rem 1rem;
+  background: none; border: none; border-left: 2px solid transparent;
+  color: var(--muted); font-family: var(--mono); font-size: 0.75rem;
+  cursor: pointer; transition: all 0.15s; text-align: left;
+}
+.sidebar-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.sidebar-btn.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,212,255,0.05); }
+.sidebar-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+main { flex: 1; overflow: hidden; }
+.page { display: none; height: 100%; }
+.page.active { display: flex; flex-direction: column; height: 100%; }
+
+/* PAGE HEADER */
+.page-header {
+  padding: 1.5rem 2rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.page-header h1 { font-family: var(--serif); font-size: 1.5rem; font-weight: 800; color: var(--text); }
+.page-header p { font-size: 0.75rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.formula-banner {
+  margin-top: 0.75rem;
+  background: rgba(0,212,255,0.08);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-family: var(--mono);
+}
+
+/* CONTENT AREA */
+.content-area { flex: 1; display: grid; overflow: hidden; }
+.canvas-panel { background: var(--bg); position: relative; overflow: hidden; }
+canvas { display: block; }
+.controls-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 1.25rem;
+  overflow-y: auto;
+  min-width: 260px;
+}
+
+/* CONTROLS */
+.ctrl-group { margin-bottom: 1.25rem; }
+.ctrl-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.5rem; display: block; }
+.ctrl-row { display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; }
+.ctrl-name { font-size: 0.75rem; color: var(--text); min-width: 80px; }
+input[type=range] {
+  flex: 1; accent-color: var(--accent); height: 3px;
+  background: var(--surface2); border-radius: 2px;
+}
+.ctrl-val { font-size: 0.75rem; color: var(--accent); min-width: 40px; text-align: right; font-weight: 600; }
+.ctrl-btn {
+  width: 100%; padding: 0.55rem; border-radius: 8px;
+  background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+  color: var(--accent); font-family: var(--mono); font-size: 0.75rem;
+  cursor: pointer; transition: all 0.2s; margin-bottom: 0.4rem;
+}
+.ctrl-btn:hover { background: rgba(0,212,255,0.2); }
+.ctrl-btn.active { background: var(--accent); color: #000; font-weight: 600; }
+.ctrl-select {
+  width: 100%; padding: 0.45rem 0.75rem;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--mono); font-size: 0.75rem;
+  border-radius: 6px; cursor: pointer;
+}
+
+/* OUTPUT BOX */
+.output-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.8;
+  margin-top: 0.75rem;
+}
+.out-row { display: flex; justify-content: space-between; }
+.out-key { color: var(--muted); }
+.out-val { color: var(--accent4); font-weight: 600; }
+.out-val.warn { color: var(--accent3); }
+.out-val.danger { color: var(--accent2); }
+
+/* GRADIENT DESCENT PAGE */
+#page-gradient .content-area { grid-template-columns: 1fr 260px; }
+
+/* VECTOR FIELD PAGE */
+#page-vectorfield .content-area { grid-template-columns: 1fr 260px; }
+
+/* DIVERGENCE/CURL PAGE */
+#page-divcurl .content-area { grid-template-columns: 1fr 260px; }
+
+/* LINE INTEGRAL PAGE */
+#page-lineint .content-area { grid-template-columns: 1fr 260px; }
+
+/* HEAT/TEMPERATURE PAGE */
+#page-heat .content-area { grid-template-columns: 1fr 260px; }
+
+/* CODE PAGE */
+#page-code .content-area { display: block; overflow-y: auto; padding: 2rem; }
+.code-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+.code-header {
+  padding: 0.6rem 1rem;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.72rem;
+}
+.code-lang { color: var(--accent3); font-weight: 600; }
+.code-desc { color: var(--muted); }
+pre {
+  padding: 1.25rem;
+  font-size: 0.72rem;
+  line-height: 1.7;
+  overflow-x: auto;
+  color: var(--text);
+  white-space: pre;
+}
+.kw { color: #ff79c6; }
+.fn { color: #50fa7b; }
+.st { color: #f1fa8c; }
+.cm { color: #6272a4; }
+.nm { color: #bd93f9; }
+.op { color: var(--accent); }
+
+/* LEGEND */
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.75rem; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.68rem; color: var(--muted); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend-line { width: 16px; height: 2px; }
+
+/* INFO CARD */
+.info-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 0.75rem;
+}
+.info-card strong { color: var(--text); }
+
+/* MATH */
+.math-section {
+  background: rgba(168,85,247,0.06);
+  border: 1px solid rgba(168,85,247,0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-size: 0.7rem;
+  color: var(--accent5);
+  margin-bottom: 0.75rem;
+  line-height: 1.7;
+}
+
+/* DIVIDER */
+.divider { height: 1px; background: var(--border); margin: 1rem 0; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 0.75rem 1.25rem;
+  border-radius: 8px; font-size: 0.75rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  z-index: 999; animation: fadeUp 0.3s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+/* STATS ROW */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.stat-item {
+  padding: 0.75rem 1.25rem;
+  border-right: 1px solid var(--border);
+}
+.stat-item:last-child { border-right: none; }
+.stat-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.stat-value { font-family: var(--serif); font-size: 1.3rem; font-weight: 800; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Vector<span>Calc</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="setPage('gradient', this)">Gradient Descent</button>
+    <button class="nav-tab" onclick="setPage('vectorfield', this)">Vector Field</button>
+    <button class="nav-tab" onclick="setPage('divcurl', this)">Div &amp; Curl</button>
+    <button class="nav-tab" onclick="setPage('lineint', this)">Line Integral</button>
+    <button class="nav-tab" onclick="setPage('heat', this)">Heat Flow</button>
+    <button class="nav-tab" onclick="setPage('code', this)">Python Code</button>
+  </div>
+</nav>
+
+<div class="app">
+<aside>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Optimization</div>
+    <button class="sidebar-btn active" onclick="setPage('gradient', this)">
+      <span class="sidebar-dot" style="background:#00d4ff;"></span> Gradient Descent
+    </button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Vector Fields</div>
+    <button class="sidebar-btn" onclick="setPage('vectorfield', this)">
+      <span class="sidebar-dot" style="background:#06d6a0;"></span> Field Visualization
+    </button>
+    <button class="sidebar-btn" onclick="setPage('divcurl', this)">
+      <span class="sidebar-dot" style="background:#a855f7;"></span> Divergence &amp; Curl
+    </button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Integrals</div>
+    <button class="sidebar-btn" onclick="setPage('lineint', this)">
+      <span class="sidebar-dot" style="background:#ffd166;"></span> Line Integral
+    </button>
+  </div>
+  <div class="sidebar-group">
+    <div class="sidebar-label">Applications</div>
+    <button class="sidebar-btn" onclick="setPage('heat', this)">
+      <span class="sidebar-dot" style="background:#ff6b6b;"></span> Heat Flow (PDE)
+    </button>
+    <button class="sidebar-btn" onclick="setPage('code', this)">
+      <span class="sidebar-dot" style="background:#50fa7b;"></span> Python Code
+    </button>
+  </div>
+</aside>
+
+<main>
+
+<!-- ==================== GRADIENT DESCENT ==================== -->
+<div id="page-gradient" class="page active">
+  <div class="page-header">
+    <h1>Gradient Descent — AI Optimization</h1>
+    <p>Real-world application: Training AI/ML models. The gradient ∇f points uphill; we move in the -∇f direction to minimize loss.</p>
+    <div class="formula-banner">∇f(x,y) = (∂f/∂x, ∂f/∂y) &nbsp;|&nbsp; x_{n+1} = x_n − η·∇f(x_n) &nbsp;|&nbsp; Loss = (x²+y²)·e^(-0.1(x²+y²)) + saddle terms</div>
+  </div>
+  <div class="stats-strip">
+    <div class="stat-item"><div class="stat-label">Current Loss</div><div class="stat-value" id="gd-loss" style="color:var(--accent2);">—</div></div>
+    <div class="stat-item"><div class="stat-label">Iteration</div><div class="stat-value" id="gd-iter" style="color:var(--accent);">0</div></div>
+    <div class="stat-item"><div class="stat-label">|∇f| Magnitude</div><div class="stat-value" id="gd-grad" style="color:var(--accent3);">—</div></div>
+    <div class="stat-item"><div class="stat-label">Converged</div><div class="stat-value" id="gd-conv" style="color:var(--accent4);">No</div></div>
+  </div>
+  <div class="content-area" style="grid-template-columns:1fr 260px; flex:1; overflow:hidden;">
+    <div class="canvas-panel"><canvas id="gdCanvas"></canvas></div>
+    <div class="controls-panel">
+      <div class="math-section">
+        <strong>Math Model:</strong><br>
+        f(x,y) = x²+y² (bowl)<br>
+        or f = x²−y² (saddle)<br>
+        ∂f/∂x = 2x, ∂f/∂y = 2y<br>
+        Step: θ ← θ − η∇f(θ)
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Function Type</span>
+        <select class="ctrl-select" id="gd-func" onchange="gdReset()">
+          <option value="bowl">Bowl: x² + y²</option>
+          <option value="beale">Beale's Function</option>
+          <option value="rosenbrock">Rosenbrock</option>
+          <option value="saddle">Saddle: x² − y²</option>
+          <option value="multimodal">Multimodal Peaks</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Learning Rate η</span>
+        <div class="ctrl-row">
+          <input type="range" id="gd-lr" min="1" max="50" value="10" oninput="document.getElementById('gd-lr-val').textContent=(this.value/100).toFixed(2)">
+          <span class="ctrl-val" id="gd-lr-val">0.10</span>
+        </div>
+        <span class="ctrl-label">Momentum β</span>
+        <div class="ctrl-row">
+          <input type="range" id="gd-mom" min="0" max="95" value="0" oninput="document.getElementById('gd-mom-val').textContent=(this.value/100).toFixed(2)">
+          <span class="ctrl-val" id="gd-mom-val">0.00</span>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Optimizer</span>
+        <select class="ctrl-select" id="gd-opt">
+          <option value="sgd">SGD (Vanilla)</option>
+          <option value="momentum">SGD + Momentum</option>
+          <option value="adam">Adam</option>
+          <option value="rmsprop">RMSProp</option>
+        </select>
+      </div>
+      <button class="ctrl-btn" onclick="gdStep()">▶ Single Step</button>
+      <button class="ctrl-btn" id="gd-run-btn" onclick="gdToggleRun()">⚡ Auto Run</button>
+      <button class="ctrl-btn" onclick="gdReset()">↺ Reset</button>
+      <div class="output-box" id="gd-output">
+        <div class="out-row"><span class="out-key">Position x:</span><span class="out-val" id="o-x">—</span></div>
+        <div class="out-row"><span class="out-key">Position y:</span><span class="out-val" id="o-y">—</span></div>
+        <div class="out-row"><span class="out-key">f(x,y):</span><span class="out-val" id="o-f">—</span></div>
+        <div class="out-row"><span class="out-key">∂f/∂x:</span><span class="out-val warn" id="o-gx">—</span></div>
+        <div class="out-row"><span class="out-key">∂f/∂y:</span><span class="out-val warn" id="o-gy">—</span></div>
+        <div class="out-row"><span class="out-key">Step size:</span><span class="out-val danger" id="o-step">—</span></div>
+      </div>
+      <div class="info-card">
+        <strong>Real-world use:</strong> This is how neural networks learn! Each forward pass computes loss, backprop computes ∇f, and weights update via -η∇f.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== VECTOR FIELD ==================== -->
+<div id="page-vectorfield" class="page">
+  <div class="page-header">
+    <h1>Vector Field Visualization</h1>
+    <p>A vector field assigns a vector to each point in space. Applications: fluid flow, electromagnetic fields, wind patterns, data gradients.</p>
+    <div class="formula-banner">F(x,y) = (P(x,y), Q(x,y)) &nbsp;|&nbsp; Streamlines follow dx/dt = P, dy/dt = Q</div>
+  </div>
+  <div class="content-area" style="grid-template-columns:1fr 260px; flex:1; overflow:hidden;">
+    <div class="canvas-panel"><canvas id="vfCanvas"></canvas></div>
+    <div class="controls-panel">
+      <div class="math-section">
+        <strong>Field Types:</strong><br>
+        Rotation: F=(-y,x)<br>
+        Source: F=(x,y)<br>
+        Sink: F=(-x,-y)<br>
+        Shear: F=(y,0)<br>
+        Custom: user-defined
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Field Type</span>
+        <select class="ctrl-select" id="vf-type" onchange="vfDraw()">
+          <option value="rotation">Rotation (Curl≠0)</option>
+          <option value="source">Source (Div>0)</option>
+          <option value="sink">Sink (Div&lt;0)</option>
+          <option value="shear">Shear Flow</option>
+          <option value="gradient">Gradient Field</option>
+          <option value="dipole">Dipole</option>
+          <option value="turbulent">Turbulent</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Arrow Density</span>
+        <div class="ctrl-row">
+          <input type="range" id="vf-density" min="8" max="24" value="15" oninput="document.getElementById('vf-density-val').textContent=this.value; vfDraw()">
+          <span class="ctrl-val" id="vf-density-val">15</span>
+        </div>
+        <span class="ctrl-label">Arrow Scale</span>
+        <div class="ctrl-row">
+          <input type="range" id="vf-scale" min="5" max="30" value="15" oninput="document.getElementById('vf-scale-val').textContent=this.value; vfDraw()">
+          <span class="ctrl-val" id="vf-scale-val">15</span>
+        </div>
+      </div>
+      <button class="ctrl-btn" id="vf-stream-btn" onclick="vfToggleStream()">◉ Toggle Streamlines</button>
+      <button class="ctrl-btn" onclick="vfDraw()">↺ Redraw</button>
+      <div class="output-box" id="vf-output">
+        <div class="out-row"><span class="out-key">Field at cursor:</span><span class="out-val" id="vf-pt">hover canvas</span></div>
+        <div class="out-row"><span class="out-key">P(x,y):</span><span class="out-val" id="vf-p">—</span></div>
+        <div class="out-row"><span class="out-key">Q(x,y):</span><span class="out-val" id="vf-q">—</span></div>
+        <div class="out-row"><span class="out-key">|F|:</span><span class="out-val warn" id="vf-mag">—</span></div>
+      </div>
+      <div class="info-card">
+        <strong>Applications:</strong> Wind flow modeling, electromagnetic fields, AI gradient fields, fluid dynamics, network traffic flow analysis.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DIVERGENCE & CURL ==================== -->
+<div id="page-divcurl" class="page">
+  <div class="page-header">
+    <h1>Divergence &amp; Curl Analysis</h1>
+    <p>Divergence measures field source/sink strength. Curl measures rotation/vorticity. Critical in fluid mechanics and Maxwell's equations.</p>
+    <div class="formula-banner">div F = ∂P/∂x + ∂Q/∂y &nbsp;|&nbsp; curl F = ∂Q/∂x − ∂P/∂y &nbsp;(2D z-component)</div>
+  </div>
+  <div class="content-area" style="grid-template-columns:1fr 260px; flex:1; overflow:hidden;">
+    <div class="canvas-panel"><canvas id="dcCanvas"></canvas></div>
+    <div class="controls-panel">
+      <div class="math-section">
+        <strong>Formulas:</strong><br>
+        ∇·F = ∂P/∂x + ∂Q/∂y<br>
+        ∇×F = (∂Q/∂x − ∂P/∂y)k̂<br>
+        div=0 → incompressible<br>
+        curl=0 → irrotational
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Display Mode</span>
+        <select class="ctrl-select" id="dc-mode" onchange="dcDraw()">
+          <option value="div">Divergence Heatmap</option>
+          <option value="curl">Curl Heatmap</option>
+          <option value="both">Both (side by side)</option>
+        </select>
+        <span class="ctrl-label" style="margin-top:8px;">Field</span>
+        <select class="ctrl-select" id="dc-field" onchange="dcDraw()">
+          <option value="rotation">Pure Rotation</option>
+          <option value="source">Point Source</option>
+          <option value="mixed">Mixed Field</option>
+          <option value="vortex">Vortex</option>
+        </select>
+      </div>
+      <button class="ctrl-btn" onclick="dcDraw()">↺ Recalculate</button>
+      <div class="output-box" id="dc-output">
+        <div class="out-row"><span class="out-key">Point (x,y):</span><span class="out-val" id="dc-pt">hover</span></div>
+        <div class="out-row"><span class="out-key">div F:</span><span class="out-val" id="dc-div">—</span></div>
+        <div class="out-row"><span class="out-key">curl F:</span><span class="out-val warn" id="dc-curl">—</span></div>
+        <div class="out-row"><span class="out-key">Interpretation:</span><span class="out-val danger" id="dc-interp">—</span></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#ff4444;"></div> High positive</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#0044ff;"></div> High negative</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#111;"></div> Zero</div>
+      </div>
+      <div class="info-card">
+        <strong>Maxwell's Eqns:</strong> div E = ρ/ε₀ (sources=charges), curl B = μ₀J (rotation=currents). Zero divergence = mass conservation in fluids.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LINE INTEGRAL ==================== -->
+<div id="page-lineint" class="page">
+  <div class="page-header">
+    <h1>Line Integral — Work &amp; Circulation</h1>
+    <p>Line integrals compute work done by a force field along a path. Applications: computing work, circulation, flux through curves.</p>
+    <div class="formula-banner">∫_C F·dr = ∫_a^b [P(dx/dt) + Q(dy/dt)] dt &nbsp;|&nbsp; Work = ∫_C F·T ds</div>
+  </div>
+  <div class="content-area" style="grid-template-columns:1fr 260px; flex:1; overflow:hidden;">
+    <div class="canvas-panel"><canvas id="liCanvas"></canvas></div>
+    <div class="controls-panel">
+      <div class="math-section">
+        <strong>Computation:</strong><br>
+        Parameterize C: r(t)=(x(t),y(t))<br>
+        dr = (x'(t),y'(t))dt<br>
+        W = Σ F(r(tᵢ))·Δrᵢ<br>
+        Positive W = field assists path
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Field</span>
+        <select class="ctrl-select" id="li-field" onchange="liDraw()">
+          <option value="constant">Constant F=(1,0)</option>
+          <option value="radial">Radial F=(x,y)</option>
+          <option value="rotation">Rotational F=(-y,x)</option>
+          <option value="gradient">Conservative ∇φ</option>
+        </select>
+        <span class="ctrl-label" style="margin-top:8px;">Path Shape</span>
+        <select class="ctrl-select" id="li-path" onchange="liDraw()">
+          <option value="line">Straight Line</option>
+          <option value="circle">Circle (closed)</option>
+          <option value="parabola">Parabola</option>
+          <option value="spiral">Spiral</option>
+          <option value="custom">Lemniscate</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Path Segments N</span>
+        <div class="ctrl-row">
+          <input type="range" id="li-n" min="10" max="200" value="80" oninput="document.getElementById('li-n-val').textContent=this.value; liDraw()">
+          <span class="ctrl-val" id="li-n-val">80</span>
+        </div>
+      </div>
+      <div class="output-box">
+        <div class="out-row"><span class="out-key">∫_C F·dr ≈</span><span class="out-val" id="li-work" style="font-size:1rem;">—</span></div>
+        <div class="out-row"><span class="out-key">Path length:</span><span class="out-val warn" id="li-len">—</span></div>
+        <div class="out-row"><span class="out-key">Segments N:</span><span class="out-val" id="li-segs">—</span></div>
+        <div class="out-row"><span class="out-key">Conservative:</span><span class="out-val danger" id="li-cons">—</span></div>
+      </div>
+      <div class="info-card">
+        <strong>Green's Theorem:</strong><br>
+        ∮_C P dx + Q dy = ∬_D (∂Q/∂x − ∂P/∂y) dA<br><br>
+        <strong>Application:</strong> Computing work done by a robot arm in a force field, calculating circulation in fluid flow.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HEAT FLOW ==================== -->
+<div id="page-heat" class="page">
+  <div class="page-header">
+    <h1>Heat Flow — Laplacian &amp; Gradient</h1>
+    <p>Heat equation modeled using the Laplacian ∇²T. The gradient ∇T shows heat flow direction. Real application: thermal simulation, data diffusion.</p>
+    <div class="formula-banner">∂T/∂t = α∇²T = α(∂²T/∂x² + ∂²T/∂y²) &nbsp;|&nbsp; Heat flux: q = −k∇T</div>
+  </div>
+  <div class="content-area" style="grid-template-columns:1fr 260px; flex:1; overflow:hidden;">
+    <div class="canvas-panel"><canvas id="htCanvas"></canvas></div>
+    <div class="controls-panel">
+      <div class="math-section">
+        <strong>Discretization (FDM):</strong><br>
+        ∇²T ≈ [T(i+1,j)+T(i-1,j)<br>
+        +T(i,j+1)+T(i,j-1)−4T(i,j)] / h²<br>
+        T_new = T + Δt·α·∇²T
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Heat Source</span>
+        <select class="ctrl-select" id="ht-src" onchange="htReset()">
+          <option value="center">Center Point</option>
+          <option value="corner">Corner Sources</option>
+          <option value="line">Hot Line</option>
+          <option value="boundary">Boundary Heating</option>
+        </select>
+        <span class="ctrl-label" style="margin-top:8px;">Diffusivity α</span>
+        <div class="ctrl-row">
+          <input type="range" id="ht-alpha" min="1" max="20" value="5" oninput="document.getElementById('ht-alpha-val').textContent=(this.value/10).toFixed(1)">
+          <span class="ctrl-val" id="ht-alpha-val">0.5</span>
+        </div>
+      </div>
+      <button class="ctrl-btn" id="ht-run-btn" onclick="htToggle()">▶ Start Simulation</button>
+      <button class="ctrl-btn" onclick="htReset()">↺ Reset</button>
+      <button class="ctrl-btn" id="ht-grad-btn" onclick="htToggleGrad()">∇ Show Gradient Arrows</button>
+      <div class="output-box">
+        <div class="out-row"><span class="out-key">Time step:</span><span class="out-val" id="ht-t">0</span></div>
+        <div class="out-row"><span class="out-key">Max T:</span><span class="out-val danger" id="ht-max">—</span></div>
+        <div class="out-row"><span class="out-key">Mean T:</span><span class="out-val warn" id="ht-mean">—</span></div>
+        <div class="out-row"><span class="out-key">Max |∇T|:</span><span class="out-val" id="ht-gradmax">—</span></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#ff0000;"></div> Hot (high T)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ffaa00;"></div> Medium</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#0000ff;"></div> Cold (low T)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PYTHON CODE ==================== -->
+<div id="page-code" class="page">
+  <div class="page-header">
+    <h1>Python Implementation Code</h1>
+    <p>Complete, runnable Python code for all vector calculus concepts. Copy and run in any Python environment (requires numpy, matplotlib).</p>
+  </div>
+  <div class="content-area">
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">Python 3</span><span class="code-desc">1. Gradient Descent for AI Model Training</span></div>
+      <pre><span class="cm"># ============================================================
+# GRADIENT DESCENT - Vector Calculus in AI Optimization
+# ============================================================</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> mpl_toolkits.mplot3d <span class="kw">import</span> Axes3D
+
+<span class="cm"># --- Define Loss Function (Rosenbrock / Bowl) ---</span>
+<span class="kw">def</span> <span class="fn">loss</span>(x, y):
+    <span class="st">"""f(x,y) = (1-x)^2 + 100(y-x^2)^2 (Rosenbrock banana)"""</span>
+    <span class="kw">return</span> (<span class="nm">1</span> - x)**<span class="nm">2</span> <span class="op">+</span> <span class="nm">100</span> <span class="op">*</span> (y - x**<span class="nm">2</span>)**<span class="nm">2</span>
+
+<span class="kw">def</span> <span class="fn">gradient</span>(x, y):
+    <span class="st">"""Analytical gradient: ∇f = (∂f/∂x, ∂f/∂y)"""</span>
+    dfdx <span class="op">=</span> <span class="op">-</span><span class="nm">2</span><span class="op">*</span>(<span class="nm">1</span><span class="op">-</span>x) <span class="op">-</span> <span class="nm">400</span><span class="op">*</span>x<span class="op">*</span>(y<span class="op">-</span>x**<span class="nm">2</span>)
+    dfdy <span class="op">=</span> <span class="nm">200</span><span class="op">*</span>(y<span class="op">-</span>x**<span class="nm">2</span>)
+    <span class="kw">return</span> np.array([dfdx, dfdy])
+
+<span class="cm"># --- Gradient Descent Algorithm ---</span>
+<span class="kw">def</span> <span class="fn">gradient_descent</span>(start, lr<span class="op">=</span><span class="nm">0.001</span>, momentum<span class="op">=</span><span class="nm">0.9</span>, iters<span class="op">=</span><span class="nm">1000</span>):
+    pos <span class="op">=</span> np.array(start, dtype<span class="op">=</span>float)
+    velocity <span class="op">=</span> np.zeros(<span class="nm">2</span>)
+    history <span class="op">=</span> [pos.copy()]
+    
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(iters):
+        grad <span class="op">=</span> <span class="fn">gradient</span>(pos[<span class="nm">0</span>], pos[<span class="nm">1</span>])
+        velocity <span class="op">=</span> momentum <span class="op">*</span> velocity <span class="op">-</span> lr <span class="op">*</span> grad  <span class="cm"># momentum update</span>
+        pos <span class="op">=</span> pos <span class="op">+</span> velocity
+        history.append(pos.copy())
+        
+        <span class="kw">if</span> np.linalg.<span class="fn">norm</span>(grad) <span class="op">&lt;</span> <span class="nm">1e-6</span>:
+            <span class="fn">print</span>(<span class="st">f"Converged at iteration {i}"</span>)
+            <span class="kw">break</span>
+    
+    <span class="kw">return</span> np.array(history)
+
+<span class="cm"># --- Visualize ---</span>
+history <span class="op">=</span> <span class="fn">gradient_descent</span>(start<span class="op">=</span>[<span class="op">-</span><span class="nm">1</span>, <span class="nm">1</span>], lr<span class="op">=</span><span class="nm">0.001</span>, momentum<span class="op">=</span><span class="nm">0.9</span>)
+
+x <span class="op">=</span> np.<span class="fn">linspace</span>(<span class="op">-</span><span class="nm">2</span>, <span class="nm">2</span>, <span class="nm">100</span>)
+y <span class="op">=</span> np.<span class="fn">linspace</span>(<span class="op">-</span><span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">100</span>)
+X, Y <span class="op">=</span> np.<span class="fn">meshgrid</span>(x, y)
+Z <span class="op">=</span> <span class="fn">loss</span>(X, Y)
+
+plt.<span class="fn">figure</span>(figsize<span class="op">=</span>(<span class="nm">10</span>, <span class="nm">6</span>))
+plt.<span class="fn">contourf</span>(X, Y, Z, levels<span class="op">=</span><span class="nm">50</span>, cmap<span class="op">=</span><span class="st">'viridis'</span>)
+plt.<span class="fn">colorbar</span>(label<span class="op">=</span><span class="st">'Loss Value'</span>)
+plt.<span class="fn">plot</span>(history[:,<span class="nm">0</span>], history[:,<span class="nm">1</span>], <span class="st">'r-o'</span>, ms<span class="op">=</span><span class="nm">3</span>, label<span class="op">=</span><span class="st">'GD Path'</span>)
+plt.<span class="fn">scatter</span>([<span class="nm">1</span>], [<span class="nm">1</span>], s<span class="op">=</span><span class="nm">200</span>, c<span class="op">=</span><span class="st">'yellow'</span>, marker<span class="op">=</span><span class="st">'*'</span>, label<span class="op">=</span><span class="st">'Global Min'</span>)
+plt.<span class="fn">title</span>(<span class="st">'Gradient Descent on Rosenbrock Function\n∇f = (∂f/∂x, ∂f/∂y)'</span>)
+plt.<span class="fn">xlabel</span>(<span class="st">'x'</span>); plt.<span class="fn">ylabel</span>(<span class="st">'y'</span>); plt.<span class="fn">legend</span>()
+plt.<span class="fn">show</span>()</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">Python 3</span><span class="code-desc">2. Vector Field + Divergence + Curl</span></div>
+      <pre><span class="cm"># ============================================================
+# VECTOR FIELD ANALYSIS — Divergence & Curl
+# ============================================================</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+x <span class="op">=</span> np.<span class="fn">linspace</span>(<span class="op">-</span><span class="nm">3</span>, <span class="nm">3</span>, <span class="nm">20</span>)
+y <span class="op">=</span> np.<span class="fn">linspace</span>(<span class="op">-</span><span class="nm">3</span>, <span class="nm">3</span>, <span class="nm">20</span>)
+X, Y <span class="op">=</span> np.<span class="fn">meshgrid</span>(x, y)
+
+<span class="cm"># --- Define vector field F = (P, Q) ---</span>
+P <span class="op">=</span> <span class="op">-</span>Y           <span class="cm"># Rotation field</span>
+Q <span class="op">=</span> X
+
+<span class="cm"># --- Numerical Divergence: div F = ∂P/∂x + ∂Q/∂y ---</span>
+<span class="kw">def</span> <span class="fn">divergence</span>(P, Q, dx, dy):
+    dPdx <span class="op">=</span> np.<span class="fn">gradient</span>(P, dx, axis<span class="op">=</span><span class="nm">1</span>)
+    dQdy <span class="op">=</span> np.<span class="fn">gradient</span>(Q, dy, axis<span class="op">=</span><span class="nm">0</span>)
+    <span class="kw">return</span> dPdx <span class="op">+</span> dQdy
+
+<span class="cm"># --- Numerical Curl (z-component): curl F = ∂Q/∂x - ∂P/∂y ---</span>
+<span class="kw">def</span> <span class="fn">curl_z</span>(P, Q, dx, dy):
+    dQdx <span class="op">=</span> np.<span class="fn">gradient</span>(Q, dx, axis<span class="op">=</span><span class="nm">1</span>)
+    dPdy <span class="op">=</span> np.<span class="fn">gradient</span>(P, dy, axis<span class="op">=</span><span class="nm">0</span>)
+    <span class="kw">return</span> dQdx <span class="op">-</span> dPdy
+
+dx <span class="op">=</span> x[<span class="nm">1</span>] <span class="op">-</span> x[<span class="nm">0</span>]
+dy <span class="op">=</span> y[<span class="nm">1</span>] <span class="op">-</span> y[<span class="nm">0</span>]
+
+div_F  <span class="op">=</span> <span class="fn">divergence</span>(P, Q, dx, dy)
+curl_F <span class="op">=</span> <span class="fn">curl_z</span>(P, Q, dx, dy)
+
+<span class="kw">print</span>(<span class="st">f"Max |div F|  = {np.max(np.abs(div_F)):.4f}"</span>)   <span class="cm"># ≈ 0 for rotation</span>
+<span class="kw">print</span>(<span class="st">f"Max |curl F| = {np.max(np.abs(curl_F)):.4f}"</span>)  <span class="cm"># ≈ 2 for rotation</span>
+
+fig, axes <span class="op">=</span> plt.<span class="fn">subplots</span>(<span class="nm">1</span>, <span class="nm">3</span>, figsize<span class="op">=</span>(<span class="nm">15</span>, <span class="nm">4</span>))
+axes[<span class="nm">0</span>].<span class="fn">quiver</span>(X, Y, P, Q, np.<span class="fn">sqrt</span>(P**<span class="nm">2</span><span class="op">+</span>Q**<span class="nm">2</span>), cmap<span class="op">=</span><span class="st">'cool'</span>)
+axes[<span class="nm">0</span>].<span class="fn">set_title</span>(<span class="st">'Vector Field F'</span>)
+
+im1 <span class="op">=</span> axes[<span class="nm">1</span>].<span class="fn">pcolormesh</span>(X, Y, div_F, cmap<span class="op">=</span><span class="st">'RdBu'</span>)
+axes[<span class="nm">1</span>].<span class="fn">set_title</span>(<span class="st">'Divergence ∇·F'</span>)
+fig.<span class="fn">colorbar</span>(im1, ax<span class="op">=</span>axes[<span class="nm">1</span>])
+
+im2 <span class="op">=</span> axes[<span class="nm">2</span>].<span class="fn">pcolormesh</span>(X, Y, curl_F, cmap<span class="op">=</span><span class="st">'PRGn'</span>)
+axes[<span class="nm">2</span>].<span class="fn">set_title</span>(<span class="st">'Curl ∇×F (z-component)'</span>)
+fig.<span class="fn">colorbar</span>(im2, ax<span class="op">=</span>axes[<span class="nm">2</span>])
+plt.<span class="fn">tight_layout</span>(); plt.<span class="fn">show</span>()</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">Python 3</span><span class="code-desc">3. Line Integral — Computing Work</span></div>
+      <pre><span class="cm"># ============================================================
+# LINE INTEGRAL — Work Done by Force Field Along Path
+# ============================================================</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># --- Force Field F(x,y) = (-y, x) (rotational) ---</span>
+<span class="kw">def</span> <span class="fn">F</span>(x, y):
+    <span class="kw">return</span> np.array([<span class="op">-</span>y, x])
+
+<span class="cm"># --- Path: Circle r(t) = (cos t, sin t), t ∈ [0, 2π] ---</span>
+N <span class="op">=</span> <span class="nm">1000</span>
+t <span class="op">=</span> np.<span class="fn">linspace</span>(<span class="nm">0</span>, <span class="nm">2</span><span class="op">*</span>np.pi, N)
+x <span class="op">=</span> np.<span class="fn">cos</span>(t)
+y <span class="op">=</span> np.<span class="fn">sin</span>(t)
+
+<span class="cm"># --- dr = (dx/dt, dy/dt) dt ---</span>
+dx <span class="op">=</span> np.<span class="fn">gradient</span>(x, t)
+dy <span class="op">=</span> np.<span class="fn">gradient</span>(y, t)
+
+<span class="cm"># --- ∫_C F·dr ≈ Σ F(r(tᵢ))·(dx, dy)·Δt ---</span>
+work <span class="op">=</span> <span class="nm">0.0</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(N<span class="op">-</span><span class="nm">1</span>):
+    Fvec <span class="op">=</span> <span class="fn">F</span>(x[i], y[i])
+    dr   <span class="op">=</span> np.array([dx[i], dy[i]])
+    dt   <span class="op">=</span> t[i<span class="op">+</span><span class="nm">1</span>] <span class="op">-</span> t[i]
+    work <span class="op">+=</span> np.<span class="fn">dot</span>(Fvec, dr) <span class="op">*</span> dt
+
+<span class="kw">print</span>(<span class="st">f"∫_C F·dr = {work:.4f}"</span>)      <span class="cm"># Should be ≈ 2π ≈ 6.2832</span>
+<span class="kw">print</span>(<span class="st">f"Analytical: 2π = {2*np.pi:.4f}"</span>)
+
+<span class="cm"># Green's Theorem verification:
+# ∮_C P dx + Q dy = ∬_D (∂Q/∂x - ∂P/∂y) dA
+# curl F = ∂Q/∂x - ∂P/∂y = 1 - (-1) = 2
+# Area of disk = π·r² = π·1² = π
+# So ∮ = 2·π ✓</span>
+<span class="kw">print</span>(<span class="st">f"\nGreen's Theorem check:"</span>)
+<span class="kw">print</span>(<span class="st">f"curl(F)=2, Area=π → ∬ curl dA = 2π = {2*np.pi:.4f} ✓"</span>)</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">Python 3</span><span class="code-desc">4. Heat Equation — Laplacian PDE Solver</span></div>
+      <pre><span class="cm"># ============================================================
+# HEAT EQUATION: ∂T/∂t = α∇²T  (Finite Difference Method)
+# ============================================================</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> matplotlib.animation <span class="kw">as</span> animation
+
+N     <span class="op">=</span> <span class="nm">50</span>        <span class="cm"># Grid points</span>
+alpha <span class="op">=</span> <span class="nm">0.25</span>     <span class="cm"># Thermal diffusivity</span>
+dx    <span class="op">=</span> <span class="nm">1.0</span><span class="op">/</span>N   <span class="cm"># Spatial step</span>
+dt    <span class="op">=</span> <span class="nm">0.0001</span>  <span class="cm"># Time step (stability: dt ≤ dx²/4α)</span>
+r     <span class="op">=</span> alpha <span class="op">*</span> dt <span class="op">/</span> dx**<span class="nm">2</span>
+
+<span class="kw">print</span>(<span class="st">f"Stability r = α·Δt/Δx² = {r:.3f} (must be ≤ 0.25)"</span>)
+
+<span class="cm"># --- Initial Condition ---</span>
+T <span class="op">=</span> np.<span class="fn">zeros</span>((N, N))
+T[N//<span class="nm">2</span>, N//<span class="nm">2</span>] <span class="op">=</span> <span class="nm">100</span>   <span class="cm"># Point heat source at center</span>
+
+<span class="cm"># --- Laplacian (5-point stencil) ---</span>
+<span class="kw">def</span> <span class="fn">laplacian</span>(T):
+    <span class="kw">return</span> (np.<span class="fn">roll</span>(T,<span class="nm">1</span>,<span class="nm">0</span>) <span class="op">+</span> np.<span class="fn">roll</span>(T,<span class="op">-</span><span class="nm">1</span>,<span class="nm">0</span>) <span class="op">+</span>
+            np.<span class="fn">roll</span>(T,<span class="nm">1</span>,<span class="nm">1</span>) <span class="op">+</span> np.<span class="fn">roll</span>(T,<span class="op">-</span><span class="nm">1</span>,<span class="nm">1</span>) <span class="op">-</span> <span class="nm">4</span><span class="op">*</span>T) <span class="op">/</span> dx**<span class="nm">2</span>
+
+<span class="cm"># --- Time Evolution: Forward Euler ---</span>
+frames <span class="op">=</span> []
+<span class="kw">for</span> step <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">500</span>):
+    T <span class="op">=</span> T <span class="op">+</span> dt <span class="op">*</span> alpha <span class="op">*</span> <span class="fn">laplacian</span>(T)
+    <span class="kw">if</span> step <span class="op">%</span> <span class="nm">50</span> <span class="op">==</span> <span class="nm">0</span>:
+        frames.append(T.copy())
+        Gx, Gy <span class="op">=</span> np.<span class="fn">gradient</span>(T)
+        <span class="kw">print</span>(<span class="st">f"t={step:3d}: max T={T.max():.2f}, max|∇T|={np.sqrt(Gx**2+Gy**2).max():.2f}"</span>)
+
+<span class="kw">print</span>(<span class="st">"\nHeat flux q = -k∇T (Fourier's Law)"</span>)
+<span class="kw">print</span>(<span class="st">"∇·q = -k∇²T = -k·(∂T/∂t)/α  (energy conservation)"</span>)</pre>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// =============== GRADIENT DESCENT ===============
+const gdCanvas = document.getElementById('gdCanvas');
+const gdCtx = gdCanvas.getContext('2d');
+let gdX = 2.5, gdY = 2.5;
+let gdHistory = [];
+let gdRunning = false;
+let gdInterval = null;
+let gdVx = 0, gdVy = 0; // momentum
+let gdM2x = 0.01, gdM2y = 0.01; // RMSProp/Adam
+let gdMx = 0, gdMy = 0; // Adam first moment
+let gdT = 0; // Adam time step
+
+const GD_FUNCS = {
+  bowl: {
+    f: (x,y) => x*x + y*y,
+    gx: (x,y) => 2*x,
+    gy: (x,y) => 2*y,
+    range: 4, minX: 0, minY: 0
+  },
+  saddle: {
+    f: (x,y) => x*x - y*y,
+    gx: (x,y) => 2*x,
+    gy: (x,y) => -2*y,
+    range: 4, minX: 0, minY: 0
+  },
+  beale: {
+    f: (x,y) => (1.5-x+x*y)**2 + (2.25-x+x*y*y)**2 + (2.625-x+x*y*y*y)**2,
+    gx: (x,y) => { const h=0.001; return (GD_FUNCS.beale.f(x+h,y)-GD_FUNCS.beale.f(x-h,y))/(2*h); },
+    gy: (x,y) => { const h=0.001; return (GD_FUNCS.beale.f(x,y+h)-GD_FUNCS.beale.f(x,y-h))/(2*h); },
+    range: 4.5, minX: 3, minY: 0.5
+  },
+  rosenbrock: {
+    f: (x,y) => (1-x)**2 + 100*(y-x*x)**2,
+    gx: (x,y) => -2*(1-x) - 400*x*(y-x*x),
+    gy: (x,y) => 200*(y-x*x),
+    range: 2.5, minX: 1, minY: 1
+  },
+  multimodal: {
+    f: (x,y) => -Math.exp(-0.2*(x*x+y*y)) + 0.2*Math.cos(3*x) + 0.2*Math.cos(3*y),
+    gx: (x,y) => { const h=0.01; return (GD_FUNCS.multimodal.f(x+h,y)-GD_FUNCS.multimodal.f(x-h,y))/(2*h); },
+    gy: (x,y) => { const h=0.01; return (GD_FUNCS.multimodal.f(x,y+h)-GD_FUNCS.multimodal.f(x,y-h))/(2*h); },
+    range: 5, minX: 0, minY: 0
+  }
+};
+
+function gdResize() {
+  const p = gdCanvas.parentElement;
+  gdCanvas.width = p.clientWidth;
+  gdCanvas.height = p.clientHeight;
+}
+
+function gdGetFunc() { return GD_FUNCS[document.getElementById('gd-func').value]; }
+function gdGetLR() { return parseFloat(document.getElementById('gd-lr').value) / 100; }
+function gdGetMom() { return parseFloat(document.getElementById('gd-mom').value) / 100; }
+function gdGetOpt() { return document.getElementById('gd-opt').value; }
+
+function gdReset() {
+  const fn = gdGetFunc();
+  gdX = (Math.random()-0.5)*fn.range*1.5;
+  gdY = (Math.random()-0.5)*fn.range*1.5;
+  gdVx = 0; gdVy = 0; gdMx = 0; gdMy = 0;
+  gdM2x = 0.01; gdM2y = 0.01; gdT = 0;
+  gdHistory = [{x: gdX, y: gdY}];
+  if(gdRunning) { clearInterval(gdInterval); gdRunning = false; document.getElementById('gd-run-btn').textContent = '⚡ Auto Run'; document.getElementById('gd-run-btn').classList.remove('active'); }
+  gdDraw();
+  document.getElementById('gd-iter').textContent = '0';
+  document.getElementById('gd-conv').textContent = 'No';
+  document.getElementById('gd-conv').style.color = 'var(--muted)';
+}
+
+function gdStep() {
+  const fn = gdGetFunc();
+  const lr = gdGetLR();
+  const mom = gdGetMom();
+  const opt = gdGetOpt();
+  const gx = fn.gx(gdX, gdY);
+  const gy = fn.gy(gdX, gdY);
+  const gradMag = Math.sqrt(gx*gx + gy*gy);
+  
+  gdT++;
+  const beta1=0.9, beta2=0.999, eps=1e-8;
+  
+  if(opt === 'sgd') {
+    gdX -= lr * gx; gdY -= lr * gy;
+  } else if(opt === 'momentum') {
+    gdVx = mom*gdVx - lr*gx; gdVy = mom*gdVy - lr*gy;
+    gdX += gdVx; gdY += gdVy;
+  } else if(opt === 'adam') {
+    gdMx = beta1*gdMx + (1-beta1)*gx; gdMy = beta1*gdMy + (1-beta1)*gy;
+    gdM2x = beta2*gdM2x + (1-beta2)*gx*gx; gdM2y = beta2*gdM2y + (1-beta2)*gy*gy;
+    const mxHat = gdMx/(1-Math.pow(beta1,gdT)), myHat = gdMy/(1-Math.pow(beta1,gdT));
+    const m2xHat = gdM2x/(1-Math.pow(beta2,gdT)), m2yHat = gdM2y/(1-Math.pow(beta2,gdT));
+    gdX -= lr * mxHat/(Math.sqrt(m2xHat)+eps);
+    gdY -= lr * myHat/(Math.sqrt(m2yHat)+eps);
+  } else if(opt === 'rmsprop') {
+    gdM2x = 0.9*gdM2x + 0.1*gx*gx; gdM2y = 0.9*gdM2y + 0.1*gy*gy;
+    gdX -= lr*gx/(Math.sqrt(gdM2x)+1e-8); gdY -= lr*gy/(Math.sqrt(gdM2y)+1e-8);
+  }
+  
+  gdHistory.push({x: gdX, y: gdY});
+  gdDraw();
+  
+  const fVal = fn.f(gdX, gdY);
+  document.getElementById('gd-loss').textContent = fVal.toFixed(4);
+  document.getElementById('gd-iter').textContent = gdHistory.length - 1;
+  document.getElementById('gd-grad').textContent = gradMag.toFixed(4);
+  document.getElementById('o-x').textContent = gdX.toFixed(4);
+  document.getElementById('o-y').textContent = gdY.toFixed(4);
+  document.getElementById('o-f').textContent = fVal.toFixed(4);
+  document.getElementById('o-gx').textContent = gx.toFixed(4);
+  document.getElementById('o-gy').textContent = gy.toFixed(4);
+  document.getElementById('o-step').textContent = (lr * gradMag).toFixed(5);
+  
+  if(gradMag < 0.001) {
+    document.getElementById('gd-conv').textContent = 'YES ✓';
+    document.getElementById('gd-conv').style.color = 'var(--accent4)';
+    if(gdRunning) gdToggleRun();
+  }
+}
+
+function gdToggleRun() {
+  gdRunning = !gdRunning;
+  const btn = document.getElementById('gd-run-btn');
+  if(gdRunning) {
+    btn.textContent = '⏸ Pause'; btn.classList.add('active');
+    gdInterval = setInterval(() => {
+      for(let i=0;i<3;i++) gdStep();
+    }, 30);
+  } else {
+    btn.textContent = '⚡ Auto Run'; btn.classList.remove('active');
+    clearInterval(gdInterval);
+  }
+}
+
+function gdDraw() {
+  const W = gdCanvas.width, H = gdCanvas.height;
+  const fn = gdGetFunc();
+  const R = fn.range;
+  
+  const toScreen = (wx, wy) => [(wx+R)/(2*R)*W, (R-wy)/(2*R)*H];
+  const toWorld = (sx, sy) => [sx/W*2*R-R, R-sy/H*2*R];
+  
+  // Draw contours via image data
+  const iw = Math.floor(W), ih = Math.floor(H);
+  const imgData = gdCtx.createImageData(iw, ih);
+  
+  // Find range of function values
+  let fMin = Infinity, fMax = -Infinity;
+  const samples = [];
+  for(let px=0;px<iw;px+=4) for(let py=0;py<ih;py+=4) {
+    const [wx,wy] = toWorld(px,py);
+    const v = fn.f(wx,wy);
+    if(v < fMin) fMin = v; if(v > fMax) fMax = v;
+  }
+  fMax = Math.min(fMax, fMin + (fMax-fMin)*0.8);
+  
+  for(let px=0;px<iw;px++) for(let py=0;py<ih;py++) {
+    const [wx,wy] = toWorld(px,py);
+    const v = fn.f(wx,wy);
+    const t = Math.max(0, Math.min(1, (v-fMin)/(fMax-fMin)));
+    const idx = (py*iw+px)*4;
+    // Color: dark blue → teal → yellow → red
+    const r = Math.floor(t < 0.5 ? t*2*50 : 50 + (t-0.5)*2*200);
+    const g = Math.floor(t < 0.5 ? t*2*150 : 150 - (t-0.5)*2*100);
+    const b = Math.floor(t < 0.5 ? 100 + t*2*50 : 150 - (t-0.5)*2*150);
+    imgData.data[idx]=r; imgData.data[idx+1]=g; imgData.data[idx+2]=b; imgData.data[idx+3]=255;
+  }
+  gdCtx.putImageData(imgData, 0, 0);
+  
+  // Contour lines
+  gdCtx.strokeStyle = 'rgba(255,255,255,0.15)';
+  gdCtx.lineWidth = 0.5;
+  const nContours = 12;
+  for(let ci=0;ci<nContours;ci++) {
+    const targetV = fMin + (ci+0.5)*(fMax-fMin)/nContours;
+    // Simple horizontal scan
+    for(let py=1;py<ih-1;py++) {
+      for(let px=1;px<iw-1;px++) {
+        const [wx,wy] = toWorld(px,py);
+        const v = fn.f(wx,wy);
+        const vr = fn.f(...toWorld(px+2,py));
+        const vd = fn.f(...toWorld(px,py+2));
+        if((v-targetV)*(vr-targetV) < 0 || (v-targetV)*(vd-targetV) < 0) {
+          gdCtx.fillStyle = 'rgba(255,255,255,0.2)';
+          gdCtx.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+  }
+  
+  // Draw gradient descent path
+  if(gdHistory.length > 1) {
+    gdCtx.beginPath();
+    const [sx0, sy0] = toScreen(gdHistory[0].x, gdHistory[0].y);
+    gdCtx.moveTo(sx0, sy0);
+    for(let i=1; i<gdHistory.length; i++) {
+      const [sx, sy] = toScreen(gdHistory[i].x, gdHistory[i].y);
+      gdCtx.lineTo(sx, sy);
+    }
+    gdCtx.strokeStyle = '#ff6b6b';
+    gdCtx.lineWidth = 2;
+    gdCtx.stroke();
+    
+    // Draw current position
+    const [cx, cy] = toScreen(gdX, gdY);
+    gdCtx.beginPath();
+    gdCtx.arc(cx, cy, 6, 0, Math.PI*2);
+    gdCtx.fillStyle = '#fff';
+    gdCtx.fill();
+    gdCtx.strokeStyle = '#ff6b6b';
+    gdCtx.lineWidth = 2;
+    gdCtx.stroke();
+    
+    // Draw gradient arrow
+    const gx = fn.gx(gdX, gdY);
+    const gy = fn.gy(gdX, gdY);
+    const gmag = Math.sqrt(gx*gx + gy*gy);
+    if(gmag > 0.001) {
+      const arrowLen = 40;
+      const ax = cx - (gx/gmag)*arrowLen; // negative = descent direction
+      const ay = cy + (gy/gmag)*arrowLen;
+      gdCtx.beginPath();
+      gdCtx.moveTo(cx, cy);
+      gdCtx.lineTo(ax, ay);
+      gdCtx.strokeStyle = '#00d4ff';
+      gdCtx.lineWidth = 2;
+      gdCtx.stroke();
+      drawArrowhead(gdCtx, cx, cy, ax, ay, '#00d4ff', 8);
+    }
+    
+    // Start point
+    gdCtx.beginPath();
+    gdCtx.arc(sx0, sy0, 4, 0, Math.PI*2);
+    gdCtx.fillStyle = '#ffd166';
+    gdCtx.fill();
+  }
+  
+  // Axes
+  const [ox, oy] = toScreen(0, 0);
+  gdCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+  gdCtx.lineWidth = 1;
+  gdCtx.setLineDash([4, 4]);
+  gdCtx.beginPath(); gdCtx.moveTo(ox, 0); gdCtx.lineTo(ox, H); gdCtx.stroke();
+  gdCtx.beginPath(); gdCtx.moveTo(0, oy); gdCtx.lineTo(W, oy); gdCtx.stroke();
+  gdCtx.setLineDash([]);
+  
+  // Labels
+  gdCtx.fillStyle = 'rgba(255,255,255,0.5)';
+  gdCtx.font = '11px JetBrains Mono';
+  gdCtx.fillText('x', W-15, oy-5);
+  gdCtx.fillText('y', ox+5, 15);
+}
+
+function drawArrowhead(ctx, fromX, fromY, toX, toY, color, size) {
+  const angle = Math.atan2(toY-fromY, toX-fromX);
+  ctx.beginPath();
+  ctx.moveTo(toX, toY);
+  ctx.lineTo(toX - size*Math.cos(angle-Math.PI/6), toY - size*Math.sin(angle-Math.PI/6));
+  ctx.lineTo(toX - size*Math.cos(angle+Math.PI/6), toY - size*Math.sin(angle+Math.PI/6));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// =============== VECTOR FIELD ===============
+const vfCanvas = document.getElementById('vfCanvas');
+const vfCtx = vfCanvas.getContext('2d');
+let vfStreamlines = false;
+
+const VF_FIELDS = {
+  rotation: (x,y) => ({p: -y, q: x}),
+  source:   (x,y) => ({p: x, q: y}),
+  sink:     (x,y) => ({p: -x, q: -y}),
+  shear:    (x,y) => ({p: y, q: 0}),
+  gradient: (x,y) => ({p: 2*x, q: 2*y}),
+  dipole:   (x,y) => {const r2=x*x+y*y+0.01; return {p: (x*x-y*y)/r2**2, q: 2*x*y/r2**2};},
+  turbulent:(x,y) => ({p: Math.sin(y)+Math.cos(x*y), q: Math.cos(x)-Math.sin(x*y)})
+};
+
+function vfResize() {
+  const p = vfCanvas.parentElement;
+  vfCanvas.width = p.clientWidth;
+  vfCanvas.height = p.clientHeight;
+}
+
+function vfDraw() {
+  const W = vfCanvas.width, H = vfCanvas.height;
+  vfCtx.fillStyle = '#0a0e1a';
+  vfCtx.fillRect(0, 0, W, H);
+  
+  const R = 3.5;
+  const field = VF_FIELDS[document.getElementById('vf-type').value];
+  const n = parseInt(document.getElementById('vf-density').value);
+  const scale = parseInt(document.getElementById('vf-scale').value);
+  
+  const toScreen = (wx, wy) => [(wx+R)/(2*R)*W, (R-wy)/(2*R)*H];
+  const toWorld = (sx, sy) => [sx/W*2*R-R, R-sy/H*2*R];
+  
+  // Background color field (magnitude)
+  const imgData = vfCtx.createImageData(W, H);
+  for(let px=0; px<W; px++) for(let py=0; py<H; py++) {
+    const [wx,wy] = toWorld(px,py);
+    const {p,q} = field(wx,wy);
+    const mag = Math.min(Math.sqrt(p*p+q*q)/5, 1);
+    const idx = (py*W+px)*4;
+    imgData.data[idx] = Math.floor(mag*20);
+    imgData.data[idx+1] = Math.floor(mag*40+10);
+    imgData.data[idx+2] = Math.floor(mag*80+20);
+    imgData.data[idx+3] = 255;
+  }
+  vfCtx.putImageData(imgData, 0, 0);
+  
+  // Streamlines
+  if(vfStreamlines) {
+    for(let i=0; i<20; i++) {
+      let wx = (Math.random()-0.5)*2*R, wy = (Math.random()-0.5)*2*R;
+      vfCtx.beginPath();
+      const [sx, sy] = toScreen(wx, wy);
+      vfCtx.moveTo(sx, sy);
+      for(let s=0; s<200; s++) {
+        const {p,q} = field(wx,wy);
+        const mag = Math.sqrt(p*p+q*q)+0.001;
+        wx += p/mag*0.05; wy += q/mag*0.05;
+        if(Math.abs(wx)>R || Math.abs(wy)>R) break;
+        const [nsx, nsy] = toScreen(wx, wy);
+        vfCtx.lineTo(nsx, nsy);
+      }
+      vfCtx.strokeStyle = `hsla(${180+i*18},80%,60%,0.5)`;
+      vfCtx.lineWidth = 1.5;
+      vfCtx.stroke();
+    }
+  }
+  
+  // Arrows
+  for(let i=0; i<n; i++) for(let j=0; j<n; j++) {
+    const wx = -R + (2*R*i)/(n-1);
+    const wy = -R + (2*R*j)/(n-1);
+    const {p,q} = field(wx,wy);
+    const mag = Math.sqrt(p*p+q*q);
+    if(mag < 0.001) continue;
+    const [sx,sy] = toScreen(wx,wy);
+    const nx = p/mag, ny = -q/mag;
+    const len = Math.min(mag, 3) * scale * 0.3;
+    const ex = sx + nx*len, ey = sy + ny*len;
+    
+    const hue = (Math.atan2(q,p)*180/Math.PI + 360) % 360;
+    const col = `hsla(${hue},90%,65%,0.85)`;
+    
+    vfCtx.beginPath();
+    vfCtx.moveTo(sx - nx*len*0.4, sy - ny*len*0.4);
+    vfCtx.lineTo(ex, ey);
+    vfCtx.strokeStyle = col;
+    vfCtx.lineWidth = 1.5;
+    vfCtx.stroke();
+    drawArrowhead(vfCtx, sx, sy, ex, ey, col, 5);
+  }
+  
+  // Grid lines
+  vfCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  vfCtx.lineWidth = 0.5;
+  for(let g=-3; g<=3; g++) {
+    const [gx, gy] = toScreen(g, 0);
+    const [gx0, gy0] = toScreen(g, -R);
+    const [gx1, gy1] = toScreen(g, R);
+    vfCtx.beginPath(); vfCtx.moveTo(gx0, gy0); vfCtx.lineTo(gx1, gy1); vfCtx.stroke();
+    const [hx0] = toScreen(-R, g); const [hx1, hy1] = toScreen(R, g);
+    vfCtx.beginPath(); vfCtx.moveTo(hx0, hy1); vfCtx.lineTo(hx1, hy1); vfCtx.stroke();
+  }
+}
+
+function vfToggleStream() {
+  vfStreamlines = !vfStreamlines;
+  const btn = document.getElementById('vf-stream-btn');
+  btn.classList.toggle('active', vfStreamlines);
+  vfDraw();
+}
+
+vfCanvas.addEventListener('mousemove', e => {
+  const R = 3.5;
+  const W = vfCanvas.width, H = vfCanvas.height;
+  const wx = e.offsetX/W*2*R-R;
+  const wy = R - e.offsetY/H*2*R;
+  const field = VF_FIELDS[document.getElementById('vf-type').value];
+  const {p,q} = field(wx,wy);
+  const mag = Math.sqrt(p*p+q*q);
+  document.getElementById('vf-pt').textContent = `(${wx.toFixed(2)}, ${wy.toFixed(2)})`;
+  document.getElementById('vf-p').textContent = p.toFixed(3);
+  document.getElementById('vf-q').textContent = q.toFixed(3);
+  document.getElementById('vf-mag').textContent = mag.toFixed(3);
+});
+
+// =============== DIVERGENCE & CURL ===============
+const dcCanvas = document.getElementById('dcCanvas');
+const dcCtx = dcCanvas.getContext('2d');
+
+const DC_FIELDS = {
+  rotation: (x,y) => ({p:-y, q:x, dp_dx:0, dq_dy:0, dq_dx:1, dp_dy:-1}),
+  source:   (x,y) => ({p:x, q:y, dp_dx:1, dq_dy:1, dq_dx:0, dp_dy:0}),
+  mixed:    (x,y) => ({p:x+y*y, q:y-x*x, dp_dx:1, dq_dy:1, dq_dx:-2*x, dp_dy:2*y}),
+  vortex:   (x,y) => {const r2=x*x+y*y+0.1; return {p:-y/r2, q:x/r2, dp_dx:0, dq_dy:0, dq_dx:0, dp_dy:0};}
+};
+
+function dcResize() {
+  const p = dcCanvas.parentElement;
+  dcCanvas.width = p.clientWidth;
+  dcCanvas.height = p.clientHeight;
+}
+
+function dcDraw() {
+  const W = dcCanvas.width, H = dcCanvas.height;
+  const field = DC_FIELDS[document.getElementById('dc-field').value];
+  const mode = document.getElementById('dc-mode').value;
+  const R = 3;
+  const toWorld = (sx, sy, w, ox=0) => [(sx-ox)/w*2*R-R, R-sy/H*2*R];
+  
+  dcCtx.fillStyle = '#0a0e1a';
+  dcCtx.fillRect(0, 0, W, H);
+  
+  const drawHeatmap = (ox, w, getter, title) => {
+    const idata = dcCtx.createImageData(w, H);
+    let minV = Infinity, maxV = -Infinity;
+    const vals = [];
+    for(let px=0; px<w; px++) for(let py=0; py<H; py++) {
+      const [wx,wy] = toWorld(px, py, w, 0);
+      const f = field(wx, wy);
+      const v = getter(f, wx, wy);
+      vals.push(v);
+      if(v<minV) minV=v; if(v>maxV) maxV=v;
+    }
+    const range = Math.max(Math.abs(minV), Math.abs(maxV));
+    let vi = 0;
+    for(let px=0; px<w; px++) for(let py=0; py<H; py++) {
+      const v = vals[vi++];
+      const t = range < 0.001 ? 0.5 : (v/range*0.5 + 0.5);
+      const idx = (py*w+px)*4;
+      if(t > 0.5) {
+        const s = (t-0.5)*2;
+        idata.data[idx]=Math.floor(255*s); idata.data[idx+1]=Math.floor(80*(1-s)); idata.data[idx+2]=Math.floor(50*(1-s));
+      } else {
+        const s = (0.5-t)*2;
+        idata.data[idx]=Math.floor(30*(1-s)); idata.data[idx+1]=Math.floor(60*(1-s)); idata.data[idx+2]=Math.floor(255*s);
+      }
+      idata.data[idx+3]=255;
+    }
+    dcCtx.putImageData(idata, ox, 0);
+    
+    // Arrows
+    const n = 16;
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) {
+      const wx = -R + (2*R*i)/(n-1);
+      const wy = -R + (2*R*j)/(n-1);
+      const f = field(wx,wy);
+      const sx = (wx+R)/(2*R)*w + ox;
+      const sy = (R-wy)/(2*R)*H;
+      const mag = Math.sqrt(f.p**2+f.q**2);
+      if(mag<0.01) continue;
+      const len = Math.min(mag,2)*12;
+      const ex = sx + f.p/mag*len, ey = sy - f.q/mag*len;
+      dcCtx.beginPath(); dcCtx.moveTo(sx,sy); dcCtx.lineTo(ex,ey);
+      dcCtx.strokeStyle = 'rgba(255,255,255,0.4)'; dcCtx.lineWidth = 1; dcCtx.stroke();
+    }
+    
+    dcCtx.fillStyle = 'rgba(255,255,255,0.9)';
+    dcCtx.font = '12px JetBrains Mono';
+    dcCtx.fillText(title, ox+10, 25);
+  };
+  
+  if(mode === 'div') {
+    drawHeatmap(0, W, (f,x,y) => { const h=0.01; const f2=field(x+h,y); const f3=field(x,y+h); return (f2.p-f.p)/h + (f3.q-f.q)/h; }, '∇·F (Divergence)');
+  } else if(mode === 'curl') {
+    drawHeatmap(0, W, (f,x,y) => { const h=0.01; const f2=field(x+h,y); const f3=field(x,y+h); return (f2.q-f.q)/h - (f3.p-f.p)/h; }, '∇×F (Curl z)');
+  } else {
+    drawHeatmap(0, Math.floor(W/2), (f,x,y) => { const h=0.01; const f2=field(x+h,y); const f3=field(x,y+h); return (f2.p-f.p)/h + (f3.q-f.q)/h; }, '∇·F (Divergence)');
+    drawHeatmap(Math.floor(W/2), Math.floor(W/2), (f,x,y) => { const h=0.01; const f2=field(x+h,y); const f3=field(x,y+h); return (f2.q-f.q)/h - (f3.p-f.p)/h; }, '∇×F (Curl z)');
+    dcCtx.strokeStyle = 'rgba(255,255,255,0.2)'; dcCtx.lineWidth = 1;
+    dcCtx.beginPath(); dcCtx.moveTo(Math.floor(W/2), 0); dcCtx.lineTo(Math.floor(W/2), H); dcCtx.stroke();
+  }
+}
+
+dcCanvas.addEventListener('mousemove', e => {
+  const R = 3, W = dcCanvas.width, H = dcCanvas.height;
+  const wx = e.offsetX/W*2*R-R, wy = R-e.offsetY/H*2*R;
+  const h = 0.01;
+  const f = DC_FIELDS[document.getElementById('dc-field').value];
+  const fv = f(wx,wy), f2 = f(wx+h,wy), f3 = f(wx,wy+h);
+  const div = (f2.p-fv.p)/h + (f3.q-fv.q)/h;
+  const curl = (f2.q-fv.q)/h - (f3.p-fv.p)/h;
+  document.getElementById('dc-pt').textContent = `(${wx.toFixed(2)},${wy.toFixed(2)})`;
+  document.getElementById('dc-div').textContent = div.toFixed(3);
+  document.getElementById('dc-curl').textContent = curl.toFixed(3);
+  document.getElementById('dc-interp').textContent = Math.abs(div)>Math.abs(curl) ? (div>0?'SOURCE':'SINK') : (curl>0?'CCW ROT':'CW ROT');
+});
+
+// =============== LINE INTEGRAL ===============
+const liCanvas = document.getElementById('liCanvas');
+const liCtx = liCanvas.getContext('2d');
+
+function liResize() { const p = liCanvas.parentElement; liCanvas.width = p.clientWidth; liCanvas.height = p.clientHeight; }
+
+const LI_FIELDS = {
+  constant: (x,y) => ({p:1, q:0}),
+  radial:   (x,y) => ({p:x, q:y}),
+  rotation: (x,y) => ({p:-y, q:x}),
+  gradient: (x,y) => ({p:2*x, q:2*y})
+};
+
+const LI_PATHS = {
+  line:     (t) => ({x:-2+4*t, y:-1+3*t, dx:4, dy:3}),
+  circle:   (t) => ({x:2*Math.cos(t*2*Math.PI), y:2*Math.sin(t*2*Math.PI), dx:-4*Math.PI*Math.sin(t*2*Math.PI), dy:4*Math.PI*Math.cos(t*2*Math.PI)}),
+  parabola: (t) => ({x:-2+4*t, y:(-2+4*t)**2*0.3, dx:4, dy:2*(-2+4*t)*0.3*4}),
+  spiral:   (t) => ({x:t*3*Math.cos(t*4*Math.PI), y:t*3*Math.sin(t*4*Math.PI), dx:3*Math.cos(t*4*Math.PI)-t*12*Math.PI*Math.sin(t*4*Math.PI), dy:3*Math.sin(t*4*Math.PI)+t*12*Math.PI*Math.cos(t*4*Math.PI)}),
+  custom:   (t) => ({x:2.5*Math.cos(t*2*Math.PI)*(1-Math.sin(t*2*Math.PI)**2)**0.5, y:1.5*Math.sin(t*2*Math.PI), dx:0, dy:0})
+};
+
+function liDraw() {
+  const W = liCanvas.width, H = liCanvas.height;
+  liCtx.fillStyle = '#0a0e1a';
+  liCtx.fillRect(0, 0, W, H);
+  
+  const R = 3.5;
+  const toScreen = (wx,wy) => [(wx+R)/(2*R)*W, (R-wy)/(2*R)*H];
+  const field = LI_FIELDS[document.getElementById('li-field').value];
+  const pathFn = LI_PATHS[document.getElementById('li-path').value];
+  const N = parseInt(document.getElementById('li-n').value);
+  
+  // Background gradient field
+  const idata = liCtx.createImageData(W, H);
+  for(let px=0; px<W; px++) for(let py=0; py<H; py++) {
+    const wx = px/W*2*R-R, wy = R-py/H*2*R;
+    const {p,q} = field(wx,wy);
+    const mag = Math.min(Math.sqrt(p*p+q*q)/5, 1);
+    const idx = (py*W+px)*4;
+    idata.data[idx]=Math.floor(mag*15); idata.data[idx+1]=Math.floor(mag*30); idata.data[idx+2]=Math.floor(mag*60+10); idata.data[idx+3]=255;
+  }
+  liCtx.putImageData(idata, 0, 0);
+  
+  // Vector arrows
+  const na = 12;
+  for(let i=0; i<na; i++) for(let j=0; j<na; j++) {
+    const wx = -R+2*R*i/(na-1), wy = -R+2*R*j/(na-1);
+    const {p,q} = field(wx,wy);
+    const mag = Math.sqrt(p*p+q*q);
+    if(mag<0.001) continue;
+    const [sx,sy] = toScreen(wx,wy);
+    const len = Math.min(mag,2)*20;
+    const ex = sx+p/mag*len, ey = sy-q/mag*len;
+    liCtx.beginPath(); liCtx.moveTo(sx,sy); liCtx.lineTo(ex,ey);
+    liCtx.strokeStyle = `rgba(0,212,255,0.35)`; liCtx.lineWidth = 1; liCtx.stroke();
+    drawArrowhead(liCtx, sx, sy, ex, ey, 'rgba(0,212,255,0.6)', 4);
+  }
+  
+  // Compute path points and line integral
+  const ts = Array.from({length:N+1}, (_,i) => i/N);
+  const pts = ts.map(pathFn);
+  let work = 0, pathLen = 0;
+  const colors = [];
+  
+  for(let i=0; i<N; i++) {
+    const t0 = ts[i], t1 = ts[i+1];
+    const dt = t1 - t0;
+    const pm = pathFn((t0+t1)/2);
+    const {p,q} = field(pm.x, pm.y);
+    const dx = (pts[i+1].x-pts[i].x);
+    const dy = (pts[i+1].y-pts[i].y);
+    const dw = p*dx + q*dy;
+    work += dw;
+    pathLen += Math.sqrt(dx*dx+dy*dy);
+    colors.push(dw);
+  }
+  
+  const maxC = Math.max(...colors.map(Math.abs), 0.001);
+  
+  // Draw path with work color-coding
+  for(let i=0; i<N; i++) {
+    const [sx0,sy0] = toScreen(pts[i].x, pts[i].y);
+    const [sx1,sy1] = toScreen(pts[i+1].x, pts[i+1].y);
+    const c = colors[i]/maxC;
+    const r = c > 0 ? Math.floor(c*255) : 0;
+    const b = c < 0 ? Math.floor(-c*255) : 0;
+    liCtx.beginPath(); liCtx.moveTo(sx0,sy0); liCtx.lineTo(sx1,sy1);
+    liCtx.strokeStyle = `rgb(${r},80,${b})`;
+    liCtx.lineWidth = 3; liCtx.stroke();
+  }
+  
+  // Path direction arrows
+  for(let i=0; i<N; i+=Math.floor(N/8)) {
+    const [sx0,sy0] = toScreen(pts[i].x, pts[i].y);
+    const [sx1,sy1] = toScreen(pts[Math.min(i+3,N)].x, pts[Math.min(i+3,N)].y);
+    drawArrowhead(liCtx, sx0, sy0, sx1, sy1, '#ffd166', 7);
+  }
+  
+  // Start/end
+  const [s0x,s0y] = toScreen(pts[0].x,pts[0].y);
+  const [s1x,s1y] = toScreen(pts[N].x,pts[N].y);
+  liCtx.beginPath(); liCtx.arc(s0x,s0y,6,0,Math.PI*2); liCtx.fillStyle='#06d6a0'; liCtx.fill();
+  liCtx.beginPath(); liCtx.arc(s1x,s1y,6,0,Math.PI*2); liCtx.fillStyle='#ff6b6b'; liCtx.fill();
+  
+  // Update output
+  document.getElementById('li-work').textContent = work.toFixed(4);
+  document.getElementById('li-work').style.color = work >= 0 ? 'var(--accent4)' : 'var(--accent2)';
+  document.getElementById('li-len').textContent = pathLen.toFixed(4);
+  document.getElementById('li-segs').textContent = N;
+  const ftype = document.getElementById('li-field').value;
+  document.getElementById('li-cons').textContent = ftype === 'rotation' ? 'No (curl≠0)' : 'Yes (curl=0)';
+}
+
+// =============== HEAT FLOW ===============
+const htCanvas = document.getElementById('htCanvas');
+const htCtx = htCanvas.getContext('2d');
+let htRunning = false, htInterval = null, htStep = 0, htShowGrad = false;
+let htGrid = null;
+const HT_N = 60;
+
+function htResize() { const p = htCanvas.parentElement; htCanvas.width = p.clientWidth; htCanvas.height = p.clientHeight; }
+
+function htReset() {
+  htGrid = Array.from({length:HT_N}, () => new Float32Array(HT_N));
+  const src = document.getElementById('ht-src').value;
+  const cx = HT_N>>1, cy = HT_N>>1;
+  if(src === 'center') { htGrid[cy][cx] = 100; }
+  else if(src === 'corner') { htGrid[5][5]=100; htGrid[5][HT_N-6]=100; htGrid[HT_N-6][5]=80; htGrid[HT_N-6][HT_N-6]=60; }
+  else if(src === 'line') { for(let i=HT_N/4; i<3*HT_N/4; i++) htGrid[cy][Math.floor(i)]=100; }
+  else if(src === 'boundary') { for(let i=0; i<HT_N; i++) { htGrid[0][i]=100; htGrid[HT_N-1][i]=20; } }
+  htStep = 0;
+  document.getElementById('ht-t').textContent = '0';
+  if(htRunning) { clearInterval(htInterval); htRunning = false; document.getElementById('ht-run-btn').textContent='▶ Start Simulation'; document.getElementById('ht-run-btn').classList.remove('active'); }
+  htDrawFrame();
+}
+
+function htSimStep() {
+  const alpha = parseFloat(document.getElementById('ht-alpha').value) / 10;
+  const dt = 0.4 / (4 * alpha * HT_N * HT_N);
+  const dx = 1.0/HT_N;
+  const r = alpha * dt / (dx*dx);
+  const newGrid = Array.from({length:HT_N}, () => new Float32Array(HT_N));
+  
+  for(let i=1; i<HT_N-1; i++) for(let j=1; j<HT_N-1; j++) {
+    const laplace = htGrid[i+1][j] + htGrid[i-1][j] + htGrid[i][j+1] + htGrid[i][j-1] - 4*htGrid[i][j];
+    newGrid[i][j] = htGrid[i][j] + r * laplace;
+  }
+  // Boundary
+  for(let i=0; i<HT_N; i++) { newGrid[0][i]=htGrid[0][i]; newGrid[HT_N-1][i]=htGrid[HT_N-1][i]; newGrid[i][0]=htGrid[i][0]; newGrid[i][HT_N-1]=htGrid[i][HT_N-1]; }
+  htGrid = newGrid;
+  htStep++;
+}
+
+function htDrawFrame() {
+  const W = htCanvas.width, H = htCanvas.height;
+  const cw = W/HT_N, ch = H/HT_N;
+  let maxT = 0, sumT = 0;
+  for(let i=0; i<HT_N; i++) for(let j=0; j<HT_N; j++) { if(htGrid[i][j]>maxT) maxT=htGrid[i][j]; sumT+=htGrid[i][j]; }
+  const norm = maxT < 0.001 ? 1 : maxT;
+  
+  for(let i=0; i<HT_N; i++) for(let j=0; j<HT_N; j++) {
+    const t = htGrid[i][j] / norm;
+    let r, g, b;
+    if(t < 0.5) { const s=t*2; r=Math.floor(s*255); g=Math.floor(s*150); b=Math.floor(255*(1-s)); }
+    else { const s=(t-0.5)*2; r=255; g=Math.floor(150+s*105); b=0; }
+    htCtx.fillStyle = `rgb(${r},${g},${b})`;
+    htCtx.fillRect(j*cw, i*ch, cw+1, ch+1);
+  }
+  
+  // Gradient arrows
+  if(htShowGrad) {
+    const step = 5;
+    let maxG = 0;
+    for(let i=step; i<HT_N-step; i+=step) for(let j=step; j<HT_N-step; j+=step) {
+      const gx = (htGrid[i][j+1]-htGrid[i][j-1])/2;
+      const gy = (htGrid[i+1][j]-htGrid[i-1][j])/2;
+      const mg = Math.sqrt(gx*gx+gy*gy); if(mg>maxG) maxG=mg;
+    }
+    for(let i=step; i<HT_N-step; i+=step) for(let j=step; j<HT_N-step; j+=step) {
+      const gx = (htGrid[i][j+1]-htGrid[i][j-1])/2;
+      const gy = (htGrid[i+1][j]-htGrid[i-1][j])/2;
+      const mg = Math.sqrt(gx*gx+gy*gy);
+      if(mg < 0.01) continue;
+      const sx = (j+0.5)*cw, sy = (i+0.5)*ch;
+      const len = (mg/maxG)*cw*step*0.8;
+      const ex = sx - gx/mg*len, ey = sy - gy/mg*len; // negative = heat flows down gradient
+      htCtx.beginPath(); htCtx.moveTo(sx,sy); htCtx.lineTo(ex,ey);
+      htCtx.strokeStyle = 'rgba(255,255,255,0.7)'; htCtx.lineWidth = 1.5; htCtx.stroke();
+      drawArrowhead(htCtx, sx, sy, ex, ey, 'rgba(255,255,255,0.9)', 4);
+    }
+  }
+  
+  document.getElementById('ht-t').textContent = htStep;
+  document.getElementById('ht-max').textContent = maxT.toFixed(2);
+  document.getElementById('ht-mean').textContent = (sumT/(HT_N*HT_N)).toFixed(2);
+  
+  // Max gradient
+  let maxG = 0;
+  for(let i=1; i<HT_N-1; i++) for(let j=1; j<HT_N-1; j++) {
+    const gx = (htGrid[i][j+1]-htGrid[i][j-1])/2;
+    const gy = (htGrid[i+1][j]-htGrid[i-1][j])/2;
+    const mg = Math.sqrt(gx*gx+gy*gy); if(mg>maxG) maxG=mg;
+  }
+  document.getElementById('ht-gradmax').textContent = maxG.toFixed(3);
+}
+
+function htToggle() {
+  htRunning = !htRunning;
+  const btn = document.getElementById('ht-run-btn');
+  if(htRunning) {
+    btn.textContent = '⏸ Pause Simulation'; btn.classList.add('active');
+    htInterval = setInterval(() => { for(let i=0;i<5;i++) htSimStep(); htDrawFrame(); }, 50);
+  } else {
+    btn.textContent = '▶ Start Simulation'; btn.classList.remove('active');
+    clearInterval(htInterval);
+  }
+}
+
+function htToggleGrad() {
+  htShowGrad = !htShowGrad;
+  document.getElementById('ht-grad-btn').classList.toggle('active', htShowGrad);
+  htDrawFrame();
+}
+
+// =============== PAGE NAVIGATION ===============
+const allSidebarBtns = document.querySelectorAll('.sidebar-btn');
+function setPage(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelectorAll('.nav-tab, .sidebar-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  // Resize canvases
+  setTimeout(() => {
+    gdResize(); gdDraw();
+    vfResize(); vfDraw();
+    dcResize(); dcDraw();
+    liResize(); liDraw();
+    htResize(); if(htGrid) htDrawFrame();
+  }, 50);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// =============== INIT ===============
+window.addEventListener('resize', () => {
+  gdResize(); gdDraw();
+  vfResize(); vfDraw();
+  dcResize(); dcDraw();
+  liResize(); liDraw();
+  htResize(); if(htGrid) htDrawFrame();
+});
+
+// Initial setup
+gdResize();
+gdReset();
+
+vfResize();
+vfDraw();
+
+dcResize();
+dcDraw();
+
+liResize();
+liDraw();
+
+htResize();
+htReset();
+</script>
+</body>
+</html>
